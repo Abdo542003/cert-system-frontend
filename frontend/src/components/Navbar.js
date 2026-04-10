@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import logo from '../assets/logo.png';
 
 const ShieldIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -33,13 +34,15 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-gold-500/20 border border-gold-500/40 rounded-lg flex items-center justify-center text-gold-400">
-              <ShieldIcon />
-            </div>
-            <span className="font-display text-lg font-semibold text-white tracking-wide">
-              Certify<span className="text-gold-400">Pro</span>
-            </span>
-          </div>
+  <img
+    src={logo}
+    alt="كيان إشارة سلام"
+    className="w-10 h-10 object-contain"
+  />
+  <span className="font-display text-lg font-semibold text-white tracking-wide">
+  <span className="text-gold-400">كيان</span> إشارة سلام
+  </span>
+</div>
 
           {/* Right side */}
           <div className="flex items-center gap-3">
@@ -60,7 +63,7 @@ export default function Navbar() {
                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-800/60 transition-colors"
               >
                 <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gold-500/30 to-gold-600/20 border border-gold-500/30 flex items-center justify-center text-gold-400 text-xs font-bold font-display">
-                  {user?.name?.[0]?.toUpperCase()}
+                {(user?.fullName || user?.name)?.[0]?.toUpperCase()}
                 </div>
                 <span className="hidden sm:block text-sm text-slate-300 font-medium max-w-[120px] truncate">
                   {user?.name}

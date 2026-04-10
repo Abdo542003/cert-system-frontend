@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { loginUser } from '../api';
+import { loginUser } from '../api'; 
+import logo from '../assets/logo.png';
 
 const EyeIcon = ({ open }) => open ? (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -52,16 +53,15 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative animate-slide-up">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-gold-500/15 border border-gold-500/30 rounded-2xl mb-4 animate-pulse-gold">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gold-400">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
-          </div>
+        <img
+  src={logo}
+  alt="كيان إشارة سلام"
+   className="w-28 h-28 object-contain mb-4 mx-auto"
+/>
           <h1 className="font-display text-3xl font-bold text-white">
-            Certify<span className="text-gold-400">Pro</span>
+          <span className="text-gold-400">كيان </span> إشارة سلام
           </h1>
-          <p className="text-slate-400 text-sm mt-1 font-body">Certificate Management System</p>
+          <p className="text-slate-400 text-sm mt-1 font-body">PSE</p>
         </div>
 
         <div className="card p-8 shadow-2xl shadow-black/50">

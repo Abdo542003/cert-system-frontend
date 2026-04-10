@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import Navbar from '../components/Navbar';
+import ComplaintsPanel from '../components/ComplaintsPanel';
+import CoursesPanel from '../components/CoursesPanel';
 import { getAllUsers, markCompleted, sendCertificate } from '../api';
 
-// ─── Icons ───────────────────────────────────────────────────────────────────
 const UsersIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -12,25 +13,21 @@ const UsersIcon = () => (
     <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
   </svg>
 );
-
 const CheckIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
     <polyline points="20 6 9 17 4 12"/>
   </svg>
 );
-
 const CertSendIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
   </svg>
 );
-
 const SearchIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
   </svg>
 );
-
 const RefreshIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polyline points="23 4 23 10 17 10"/>
@@ -38,17 +35,72 @@ const RefreshIcon = () => (
   </svg>
 );
 
-// ─── Send Certificate Modal ───────────────────────────────────────────────────
-const SendCertModal = ({ user, onClose, onSuccess }) => {
-  const [courseName, setCourseName] = useState('');
-  const [loading, setLoading] = useState(false);
+const UserDetailsModal = ({ user, onClose }) => {
+  const levelMap  = { beginner: 'مبتدئ', intermediate: 'متوسط', advanced: 'متقدم' };
+  const goalMap   = { job: 'توظيف', skill: 'مهارة', career: 'تطوير مهني' };
+  const genderMap = { male: 'ذكر', female: 'أنثى' };
+  const hearingMap = { hearing: 'متكلم', deaf: 'أصم', interpreter: 'مترجم إشارة' };
+  const fields = [
+    { label: 'الاسم الكامل',    value: user.fullName },
+    { label: 'البريد',          value: user.email },
+    { label: 'رقم الهاتف',      value: user.phone },
+    { label: 'كود الطالب',      value: user.studentCode },
+    { label: 'المحافظة',        value: user.governorate },
+    { label: 'الجنس',           value: genderMap[user.gender] || user.gender },
+    { label: 'الرقم القومي',    value: user.nationalId },
+    { label: 'العنوان',         value: user.address },
+    { label: 'المؤهل الدراسي', value: user.education },
+    { label: 'الوظيفة',        value: user.job },
+    { label: 'اسم الكورس',     value: user.courseName },
+    { label: 'مستوى الخبرة',   value: levelMap[user.experienceLevel] || user.experienceLevel },
+    { label: 'الهدف',          value: goalMap[user.goal] || user.goal },
+    // ضيف السطر ده 👇
+    { label: 'حالة الشخص',     value: hearingMap[user.hearingType] || user.hearingType },
+    { label: 'تاريخ التسجيل',  value: new Date(user.createdAt).toLocaleDateString('ar-EG') },
+    { label: 'الحالة',         value: user.isCompleted ? '✅ مكتمل' : '⏳ جاري' },
+  ];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
+      <div className="card w-full max-w-lg p-6 shadow-2xl shadow-black/60 animate-slide-up max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gold-500/30 to-gold-700/20 border border-gold-500/30 flex items-center justify-center text-gold-400 font-bold font-display">
+              {(user?.fullName ?? user?.name ?? '?')[0].toUpperCase()}
+            </div>
+            <div>
+              <h3 className="font-display text-lg font-semibold text-white">{user.fullName}</h3>
+              <p className="text-xs text-slate-400 font-mono">{user.studentCode}</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 transition-colors">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {fields.map(({ label, value }) => (
+            <div key={label} className="bg-slate-800/40 rounded-xl p-3 border border-slate-700/40">
+              <p className="text-xs text-slate-500 font-body mb-0.5">{label}</p>
+              <p className="text-slate-200 text-sm font-medium font-body">{value || <span className="text-slate-600">—</span>}</p>
+            </div>
+          ))}
+        </div>
+        <button onClick={onClose} className="btn-secondary w-full mt-5">إغلاق</button>
+      </div>
+    </div>
+  );
+};
 
+const SendCertModal = ({ user, onClose, onSuccess }) => {
+  const [courseName, setCourseName] = useState(user.courseName || '');
+  const [loading, setLoading] = useState(false);
   const handleSend = async () => {
     if (!courseName.trim()) return toast.error('Please enter a course name');
     setLoading(true);
     try {
       await sendCertificate(user._id, { courseName });
-      toast.success(`Certificate sent to ${user.name}!`);
+      toast.success(`Certificate sent to ${user.fullName || user.name || ''}!`);
       onSuccess();
       onClose();
     } catch (err) {
@@ -57,7 +109,6 @@ const SendCertModal = ({ user, onClose, onSuccess }) => {
       setLoading(false);
     }
   };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
       <div className="card w-full max-w-md p-6 shadow-2xl shadow-black/60 animate-slide-up">
@@ -69,41 +120,20 @@ const SendCertModal = ({ user, onClose, onSuccess }) => {
             </svg>
           </button>
         </div>
-
         <div className="bg-slate-800/50 rounded-xl p-4 mb-5 border border-slate-700/40">
           <p className="text-xs text-slate-500 font-body mb-0.5">Recipient</p>
-          <p className="text-white font-medium font-body">{user.name}</p>
+          <p className="text-white font-medium font-body">{user.fullName || user.name || ''}</p>
           <p className="text-slate-400 text-sm font-body">{user.email}</p>
           <p className="text-gold-400 text-xs font-mono mt-1">{user.studentCode}</p>
         </div>
-
         <div className="mb-5">
-          <label className="block text-xs font-medium text-slate-400 mb-1.5 font-body uppercase tracking-wider">
-            Course Name
-          </label>
-          <input
-            type="text"
-            value={courseName}
-            onChange={(e) => setCourseName(e.target.value)}
-            className="input-field"
-            placeholder="e.g. Full-Stack Web Development"
-            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-            autoFocus
-          />
+          <label className="block text-xs font-medium text-slate-400 mb-1.5 font-body uppercase tracking-wider">Course Name</label>
+          <input type="text" value={courseName} onChange={(e) => setCourseName(e.target.value)} className="input-field" placeholder="e.g. Full-Stack Web Development" onKeyDown={(e) => e.key === 'Enter' && handleSend()} autoFocus />
         </div>
-
         <div className="flex gap-3">
           <button onClick={onClose} className="btn-secondary flex-1">Cancel</button>
-          <button
-            onClick={handleSend}
-            disabled={loading}
-            className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {loading ? (
-              <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Generating...</>
-            ) : (
-              <><CertSendIcon /> Send Certificate</>
-            )}
+          <button onClick={handleSend} disabled={loading} className="btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-50">
+            {loading ? (<><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Generating...</>) : (<><CertSendIcon /> Send Certificate</>)}
           </button>
         </div>
       </div>
@@ -111,13 +141,14 @@ const SendCertModal = ({ user, onClose, onSuccess }) => {
   );
 };
 
-// ─── Main Component ───────────────────────────────────────────────────────────
 export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [activeTab, setActiveTab] = useState('students');
   const [modalUser, setModalUser] = useState(null);
+  const [detailsUser, setDetailsUser] = useState(null);
   const [completing, setCompleting] = useState(null);
 
   const fetchUsers = useCallback(async () => {
@@ -139,7 +170,7 @@ export default function AdminDashboard() {
     setCompleting(user._id);
     try {
       await markCompleted(user._id);
-      toast.success(`${user.name} marked as completed`);
+      toast.success(`${user.fullName || user.name} marked as completed`);
       setUsers(prev => prev.map(u => u._id === user._id ? { ...u, isCompleted: true } : u));
     } catch {
       toast.error('Failed to mark as completed');
@@ -150,9 +181,9 @@ export default function AdminDashboard() {
 
   const filtered = users.filter(u => {
     const matchSearch =
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      u.studentCode.toLowerCase().includes(search.toLowerCase());
+      (u.fullName || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.studentCode || '').toLowerCase().includes(search.toLowerCase());
     const matchFilter =
       filter === 'all' ||
       (filter === 'completed' && u.isCompleted) ||
@@ -166,19 +197,26 @@ export default function AdminDashboard() {
     pending: users.filter(u => !u.isCompleted).length,
   };
 
+  const tabBtn = (id, icon, label) => (
+    <button
+      onClick={() => setActiveTab(id)}
+      className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium font-body transition-all ${
+        activeTab === id
+          ? 'bg-gold-500/20 text-gold-300 border border-gold-500/30'
+          : 'text-slate-400 hover:text-slate-200'
+      }`}
+    >
+      {icon} {label}
+    </button>
+  );
+
   return (
     <div className="min-h-screen bg-slate-950">
       <Navbar />
-      {modalUser && (
-        <SendCertModal
-          user={modalUser}
-          onClose={() => setModalUser(null)}
-          onSuccess={fetchUsers}
-        />
-      )}
+      {detailsUser && <UserDetailsModal user={detailsUser} onClose={() => setDetailsUser(null)} />}
+      {modalUser && <SendCertModal user={modalUser} onClose={() => setModalUser(null)} onSuccess={fetchUsers} />}
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Header */}
         <div className="mb-8 animate-slide-up">
           <div className="flex items-center gap-2 text-gold-500/60 text-sm font-body mb-2">
             <span>Admin Portal</span><span>›</span>
@@ -188,12 +226,11 @@ export default function AdminDashboard() {
           <p className="text-slate-400 mt-1 font-body">Manage students and issue certificates</p>
         </div>
 
-        {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 animate-slide-up" style={{animationDelay:'0.1s'}}>
           {[
-            { label: 'Total Students', value: stats.total, color: 'text-white', bg: '' },
-            { label: 'Completed', value: stats.completed, color: 'text-emerald-400', bg: 'border-emerald-500/20 bg-emerald-500/5' },
-            { label: 'In Progress', value: stats.pending, color: 'text-amber-400', bg: 'border-amber-500/20 bg-amber-500/5' },
+            { label: 'Total Students', value: stats.total,     color: 'text-white',       bg: '' },
+            { label: 'Completed',      value: stats.completed, color: 'text-emerald-400', bg: 'border-emerald-500/20 bg-emerald-500/5' },
+            { label: 'In Progress',    value: stats.pending,   color: 'text-amber-400',   bg: 'border-amber-500/20 bg-amber-500/5' },
           ].map(({ label, value, color, bg }) => (
             <div key={label} className={`card p-5 ${bg}`}>
               <p className="text-xs text-slate-500 uppercase tracking-wider font-body mb-1">{label}</p>
@@ -202,166 +239,126 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        {/* Table Card */}
-        <div className="card overflow-hidden animate-slide-up" style={{animationDelay:'0.15s'}}>
-          {/* Table toolbar */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-5 border-b border-slate-700/50">
-            <h2 className="font-display text-lg font-semibold text-white flex items-center gap-2">
-              <span className="text-gold-400"><UsersIcon /></span>
-              Student Registry
-            </h2>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-              {/* Search */}
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><SearchIcon /></span>
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by name, email, code..."
-                  className="input-field pl-9 py-2 text-sm w-full sm:w-64"
-                />
+        {/* TABS */}
+        <div className="flex gap-1 mb-6 bg-slate-900/60 p-1 rounded-xl border border-slate-700/40 w-fit">
+          {tabBtn('students',   <UsersIcon />, 'Students')}
+          {tabBtn('complaints', '💬', 'Complaints')}
+          {tabBtn('courses',    '📚', 'Courses')}
+        </div>
+
+        {/* STUDENTS TAB */}
+        {activeTab === 'students' && (
+          <div className="card overflow-hidden animate-slide-up" style={{animationDelay:'0.15s'}}>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-5 border-b border-slate-700/50">
+              <h2 className="font-display text-lg font-semibold text-white flex items-center gap-2">
+                <span className="text-gold-400"><UsersIcon /></span> Student Registry
+              </h2>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><SearchIcon /></span>
+                  <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, email, code..." className="input-field pl-9 py-2 text-sm w-full sm:w-64" />
+                </div>
+                <select value={filter} onChange={(e) => setFilter(e.target.value)} className="input-field py-2 text-sm bg-slate-800/60">
+                  <option value="all">All Students</option>
+                  <option value="completed">Completed</option>
+                  <option value="pending">In Progress</option>
+                </select>
+                <button onClick={fetchUsers} className="btn-secondary py-2 px-3 flex items-center justify-center gap-1.5 text-sm">
+                  <RefreshIcon /> Refresh
+                </button>
               </div>
-              {/* Filter */}
-              <select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                className="input-field py-2 text-sm bg-slate-800/60"
-              >
-                <option value="all">All Students</option>
-                <option value="completed">Completed</option>
-                <option value="pending">In Progress</option>
-              </select>
-              {/* Refresh */}
-              <button
-                onClick={fetchUsers}
-                className="btn-secondary py-2 px-3 flex items-center justify-center gap-1.5 text-sm"
-                title="Refresh"
-              >
-                <RefreshIcon /> Refresh
-              </button>
             </div>
-          </div>
-
-          {/* Table */}
-          <div className="overflow-x-auto">
-            {loading ? (
-              <div className="flex items-center justify-center py-20">
-                <div className="w-8 h-8 border-2 border-gold-500/30 border-t-gold-500 rounded-full animate-spin" />
-              </div>
-            ) : filtered.length === 0 ? (
-              <div className="text-center py-20">
-                <div className="text-4xl mb-3">🔍</div>
-                <p className="text-slate-400 font-body">No students found</p>
-                <p className="text-slate-600 text-sm mt-1 font-body">Try adjusting your search or filters</p>
-              </div>
-            ) : (
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-slate-700/50">
-                    {['Student', 'Email', 'Phone', 'Student Code', 'Status', 'Actions'].map(h => (
-                      <th key={h} className="text-left px-5 py-3 text-xs font-medium text-slate-500 uppercase tracking-wider font-body whitespace-nowrap">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-700/30">
-                  {filtered.map((user) => (
-                    <tr key={user._id} className="table-row-hover transition-colors">
-                      {/* Name + Avatar */}
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-500/30 to-gold-700/20 border border-gold-500/30 flex items-center justify-center text-gold-400 text-xs font-bold font-display flex-shrink-0">
-                            {user.name[0].toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="text-white font-medium font-body text-sm whitespace-nowrap">{user.name}</p>
-                            <p className="text-slate-500 text-xs font-body">
-                              {new Date(user.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-slate-300 font-body text-sm">{user.email}</span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="text-slate-400 font-body text-sm">{user.phone}</span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <span className="font-mono text-xs text-gold-400 bg-gold-500/10 border border-gold-500/20 px-2.5 py-1 rounded-md">
-                          {user.studentCode}
-                        </span>
-                      </td>
-
-                      <td className="px-5 py-4">
-                        {user.isCompleted ? (
-                          <span className="badge-completed">
-                            <CheckIcon /> Completed
-                          </span>
-                        ) : (
-                          <span className="badge-pending">
-                            <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                            In Progress
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
-                          {/* Mark Completed */}
-                          <button
-                            onClick={() => handleMarkCompleted(user)}
-                            disabled={user.isCompleted || completing === user._id}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium font-body transition-all ${
-                              user.isCompleted
-                                ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed border border-slate-700/30'
-                                : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/25 active:scale-95'
-                            }`}
-                            title={user.isCompleted ? 'Already completed' : 'Mark as completed'}
-                          >
-                            {completing === user._id ? (
-                              <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
-                            ) : (
-                              <CheckIcon />
-                            )}
-                            <span className="hidden sm:inline">Complete</span>
-                          </button>
-
-                          {/* Send Certificate */}
-                          <button
-                            onClick={() => setModalUser(user)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium font-body bg-gold-500/15 hover:bg-gold-500/25 text-gold-400 border border-gold-500/25 transition-all active:scale-95"
-                          >
-                            <CertSendIcon />
-                            <span className="hidden sm:inline">Certificate</span>
-                          </button>
-                        </div>
-                      </td>
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="flex items-center justify-center py-20">
+                  <div className="w-8 h-8 border-2 border-gold-500/30 border-t-gold-500 rounded-full animate-spin" />
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="text-center py-20">
+                  <div className="text-4xl mb-3">🔍</div>
+                  <p className="text-slate-400 font-body">No students found</p>
+                </div>
+              ) : (
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-700/50">
+                      {['Student', 'Email', 'Phone', 'Student Code', 'Status', 'Actions'].map(h => (
+                        <th key={h} className="text-left px-5 py-3 text-xs font-medium text-slate-500 uppercase tracking-wider font-body whitespace-nowrap">{h}</th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-700/30">
+                    {filtered.map((user) => (
+                      <tr key={user._id} className="table-row-hover transition-colors">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-500/30 to-gold-700/20 border border-gold-500/30 flex items-center justify-center text-gold-400 text-xs font-bold font-display flex-shrink-0">
+                              {(user?.fullName ?? user?.name ?? '?')[0].toUpperCase()}
+                            </div>
+                            <div>
+                              <p className="text-white font-medium font-body text-sm whitespace-nowrap cursor-pointer hover:text-gold-400 transition-colors" onClick={() => setDetailsUser(user)}>
+                                {user.fullName || user.name}
+                              </p>
+                              <p className="text-slate-500 text-xs font-body">{new Date(user.createdAt).toLocaleDateString()}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4"><span className="text-slate-300 font-body text-sm">{user.email}</span></td>
+                        <td className="px-5 py-4"><span className="text-slate-400 font-body text-sm">{user.phone}</span></td>
+                        <td className="px-5 py-4">
+                          <span className="font-mono text-xs text-gold-400 bg-gold-500/10 border border-gold-500/20 px-2.5 py-1 rounded-md">{user.studentCode}</span>
+                        </td>
+                        <td className="px-5 py-4">
+                          {user.isCompleted
+                            ? <span className="badge-completed"><CheckIcon /> Completed</span>
+                            : <span className="badge-pending"><span className="w-1.5 h-1.5 rounded-full bg-current" />In Progress</span>}
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => handleMarkCompleted(user)} disabled={user.isCompleted || completing === user._id}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium font-body transition-all ${user.isCompleted ? 'bg-slate-800/40 text-slate-600 cursor-not-allowed border border-slate-700/30' : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/25 active:scale-95'}`}>
+                              {completing === user._id ? <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" /> : <CheckIcon />}
+                              <span className="hidden sm:inline">Complete</span>
+                            </button>
+                            <button onClick={() => setModalUser(user)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium font-body bg-gold-500/15 hover:bg-gold-500/25 text-gold-400 border border-gold-500/25 transition-all active:scale-95">
+                              <CertSendIcon /><span className="hidden sm:inline">Certificate</span>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            {!loading && filtered.length > 0 && (
+              <div className="px-5 py-3 border-t border-slate-700/50 flex items-center justify-between">
+                <p className="text-xs text-slate-500 font-body">
+                  Showing <span className="text-slate-300">{filtered.length}</span> of <span className="text-slate-300">{users.length}</span> students
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500/60" />
+                  <span className="text-xs text-slate-500 font-body">{stats.completed} completed</span>
+                </div>
+              </div>
             )}
           </div>
+        )}
 
-          {/* Footer */}
-          {!loading && filtered.length > 0 && (
-            <div className="px-5 py-3 border-t border-slate-700/50 flex items-center justify-between">
-              <p className="text-xs text-slate-500 font-body">
-                Showing <span className="text-slate-300">{filtered.length}</span> of <span className="text-slate-300">{users.length}</span> students
-              </p>
-              <div className="flex items-center gap-1.5">
-                <div className="w-2 h-2 rounded-full bg-emerald-500/60" />
-                <span className="text-xs text-slate-500 font-body">{stats.completed} completed</span>
-              </div>
-            </div>
-          )}
-        </div>
+        {/* COMPLAINTS TAB */}
+        {activeTab === 'complaints' && (
+          <div className="animate-slide-up">
+            <ComplaintsPanel />
+          </div>
+        )}
+
+        {/* COURSES TAB */}
+        {activeTab === 'courses' && (
+          <div className="animate-slide-up">
+            <CoursesPanel />
+          </div>
+        )}
+
       </main>
     </div>
   );
